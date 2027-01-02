@@ -9,7 +9,8 @@ import (
 
 const (
 	PasswordMinLength = 6
-	PasswordMaxLength = 0
+	// PasswordMaxLength is in bytes, because bcrypt does not accept more.
+	PasswordMaxLength = 72
 )
 
 // Register represents a register request payload.

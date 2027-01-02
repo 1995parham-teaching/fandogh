@@ -156,6 +156,12 @@ func (suite *UserSuite) TestRegister() {
 
 			suite.engine.ServeHTTP(w, req)
 			require.Equal(c.code, w.Code)
+
+			if c.code == http.StatusCreated {
+				u, err := suite.store.Get(context.Background(), c.register.Email)
+				require.NoError(err)
+				require.NoError(u.CheckPassword(c.register.Password))
+			}
 		})
 	}
 }
@@ -163,12 +169,14 @@ func (suite *UserSuite) TestRegister() {
 func (suite *UserSuite) TestLogin() {
 	require := suite.Require()
 
-	require.NoError(suite.store.Set(context.Background(), &model.User{
+	u := model.User{
 		Name:     "Elahe Dastan",
 		Email:    elaheEmail,
-		Password: "123456",
+		Password: "",
 		Admin:    false,
-	}))
+	}
+	require.NoError(u.SetPassword("123456"))
+	require.NoError(suite.store.Set(context.Background(), &u))
 
 	cases := []struct {
 		name  string

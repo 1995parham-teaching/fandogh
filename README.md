@@ -13,14 +13,14 @@
 
 *Fandogh* (فندق) means hazelnut in Persian. It's the back end of a small website where people rent homes, written to show students what a real service in Go looks like.
 
-- 🔑 **Users and tokens**: register, log in, and send a JWT with each request.
+- 🔑 **Users and tokens**: register, log in, and send a JWT with each request. The database keeps only a bcrypt hash of each password.
 - 🏠 **Homes**: add, list, read and update them, with pages and photos.
 - 👮 **Permissions**: only the owner or an admin can change a home.
 - 📈 **Easy to watch**: Prometheus metrics, and traces you can open in Jaeger.
 - 🧱 **Clear layers**: handlers, stores and models are apart, and [fx](https://github.com/uber-go/fx) connects them.
 
-> [!WARNING]
-> This is teaching code. It keeps passwords as plain text in the database, so don't use it for real users. Changing that to a hash is a good first exercise.
+> [!NOTE]
+> This is teaching code, so it stays small. For real users you would add more, for example a limit on wrong logins.
 
 ## 🚀 Quick start
 

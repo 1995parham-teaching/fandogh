@@ -44,9 +44,16 @@ func (h User) Create(c *echo.Context) error {
 
 	u := model.User{
 		Email:    rq.Email,
-		Password: rq.Password,
+		Password: "",
 		Name:     rq.Name,
 		Admin:    false,
+	}
+
+	err = u.SetPassword(rq.Password)
+	if err != nil {
+		span.RecordError(err)
+
+		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
 	err = h.Store.Set(ctx, &u)
@@ -96,7 +103,10 @@ func (h User) Login(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
-	if u.Password != rq.Password {
+	err = u.CheckPassword(rq.Password)
+	if err != nil {
+		span.RecordError(err)
+
 		return echo.NewHTTPError(http.StatusUnauthorized, "incorrect password")
 	}
 

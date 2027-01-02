@@ -4,7 +4,7 @@ The server listens on port 1378. Every path under `/api` needs the header `Autho
 
 | Method and path | What it does | Answer |
 | --- | --- | --- |
-| `POST /register` | Adds a user. The first one becomes the admin | 201 |
+| `POST /register` | Adds a user, with a password of 6 to 72 characters. The first one becomes the admin | 201 |
 | `POST /login` | Checks the password and gives an `accessToken` | 200 |
 | `POST /api/homes` | Adds a home | 201 |
 | `GET /api/homes` | Lists the homes in pages | 200 |

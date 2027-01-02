@@ -39,14 +39,14 @@ func (r NewHome) Validate() error {
 		validation.Field(&r.Title, validation.Required),
 		validation.Field(&r.Location, validation.Required),
 		validation.Field(&r.Description, validation.Required),
-		validation.Field(&r.Peoples, validation.Required),
+		validation.Field(&r.Peoples, validation.Required, validation.Min(1)),
 		validation.Field(&r.Room, validation.Required),
 		validation.Field(&r.Bed, validation.In("single", "double"), validation.Required),
-		validation.Field(&r.Rooms, validation.Required),
-		validation.Field(&r.Bathrooms, validation.Required),
+		validation.Field(&r.Rooms, validation.Required, validation.Min(1)),
+		validation.Field(&r.Bathrooms, validation.Required, validation.Min(1)),
 		validation.Field(&r.Contract, validation.Required),
-		validation.Field(&r.SecurityDeposit, validation.Required),
-		validation.Field(&r.Price, validation.Required),
+		validation.Field(&r.SecurityDeposit, validation.Min(0)),
+		validation.Field(&r.Price, validation.Required, validation.Min(1)),
 	)
 	if err != nil {
 		return fmt.Errorf("home creation request validation failed: %w", err)
@@ -81,14 +81,14 @@ func (r UpdateHome) Validate() error {
 		validation.Field(&r.Title, validation.Required),
 		validation.Field(&r.Location, validation.Required),
 		validation.Field(&r.Description, validation.Required),
-		validation.Field(&r.Peoples, validation.Required),
+		validation.Field(&r.Peoples, validation.Required, validation.Min(1)),
 		validation.Field(&r.Room, validation.Required),
 		validation.Field(&r.Bed, validation.In("single", "double"), validation.Required),
-		validation.Field(&r.Rooms, validation.Required),
-		validation.Field(&r.Bathrooms, validation.Required),
+		validation.Field(&r.Rooms, validation.Required, validation.Min(1)),
+		validation.Field(&r.Bathrooms, validation.Required, validation.Min(1)),
 		validation.Field(&r.Contract, validation.Required),
-		validation.Field(&r.SecurityDeposit, validation.Required),
-		validation.Field(&r.Price, validation.Required),
+		validation.Field(&r.SecurityDeposit, validation.Min(0)),
+		validation.Field(&r.Price, validation.Required, validation.Min(1)),
 	)
 	if err != nil {
 		return fmt.Errorf("home update request validation failed: %w", err)

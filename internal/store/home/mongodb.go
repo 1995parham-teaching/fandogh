@@ -34,6 +34,8 @@ const (
 
 	// Bucket for storing photos.
 	Bucket = "photos"
+
+	idField = "_id"
 )
 
 // NewMongoHome creates new Home store.
@@ -57,7 +59,7 @@ func (s *MongoHome) Set(ctx context.Context, home *model.Home, photos []model.Ph
 
 	err := fs.Bucket(ctx, s.S3, Bucket)
 	if err != nil {
-		span.RecordError(ErrIDNotEmpty)
+		span.RecordError(err)
 
 		return fmt.Errorf("s3 bucket creation/checking failed: %w", err)
 	}
@@ -109,7 +111,7 @@ func (s *MongoHome) Get(ctx context.Context, id string) (model.Home, error) {
 	defer span.End()
 
 	record := s.DB.Collection(Collection).FindOne(ctx, bson.M{
-		"_id": id,
+		idField: id,
 	})
 
 	var home model.Home
@@ -142,8 +144,9 @@ func (s *MongoHome) List(ctx context.Context, skip, limit int64) (ListResult, er
 		return ListResult{}, fmt.Errorf("mongodb count failed: %w", err)
 	}
 
+	// without an order, pages can repeat a home or miss one.
 	// nolint: exhaustruct_v5
-	opts := options.Find().SetSkip(skip).SetLimit(limit)
+	opts := options.Find().SetSort(bson.M{idField: 1}).SetSkip(skip).SetLimit(limit)
 
 	cursor, err := collection.Find(ctx, bson.M{}, opts)
 	if err != nil {
@@ -181,7 +184,7 @@ func (s *MongoHome) Update(ctx context.Context, id string, home model.Home) erro
 
 	collection := s.DB.Collection(Collection)
 
-	result, err := collection.UpdateOne(ctx, bson.M{"_id": id}, bson.M{
+	result, err := collection.UpdateOne(ctx, bson.M{idField: id}, bson.M{
 		"$set": bson.M{
 			"title":            home.Title,
 			"location":         home.Location,
