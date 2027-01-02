@@ -32,4 +32,4 @@ EXPOSE 1378
 ENTRYPOINT ["./fandogh"]
 
 # Run server
-CMD ["fandogh"]
+CMD ["server"]

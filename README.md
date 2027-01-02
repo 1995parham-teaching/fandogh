@@ -1,231 +1,130 @@
-<h1 align="center"> Fandogh 🌰 </h1>
+# fandogh
 
 <p align="center">
-  <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/1995parham-teaching/fandogh/ci.yaml?logo=github&style=for-the-badge">
-  <img alt="Codecov" src="https://img.shields.io/codecov/c/github/1995parham-teaching/fandogh?logo=codecov&style=for-the-badge">
-  <img alt="GitHub go.mod Go version" src="https://img.shields.io/github/go-mod/go-version/1995parham-teaching/fandogh?logo=go&style=for-the-badge">
+  <img src=".github/assets/banner.webp" alt="fandogh: a panda gives the key of a hazelnut house to a hazelnut" width="880">
 </p>
 
-Fandogh is a rental home listing platform that allows users to register, list properties for rent, and browse available homes. Property owners can create listings with photos, descriptions, and rental details, while buyers can search and view available properties.
+<p align="center">
+  <a href="https://github.com/1995parham-teaching/fandogh/actions/workflows/ci.yaml"><img src="https://img.shields.io/github/actions/workflow/status/1995parham-teaching/fandogh/ci.yaml?branch=main&style=flat-square&label=ci" alt="ci"></a>
+  <a href="https://codecov.io/gh/1995parham-teaching/fandogh"><img src="https://img.shields.io/codecov/c/github/1995parham-teaching/fandogh?style=flat-square" alt="coverage"></a>
+  <a href="https://github.com/1995parham-teaching/fandogh/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/1995parham-teaching/fandogh?style=flat-square" alt="go"></a>
+  <a href="https://github.com/1995parham-teaching/fandogh"><img src="https://img.shields.io/github/stars/1995parham-teaching/fandogh?style=flat-square&color=65a30d" alt="stars"></a>
+</p>
 
-## Features
+*Fandogh* (فندق) means hazelnut in Persian. It's the back end of a small website where people rent homes, written to show students what a real service in Go looks like.
 
-- User registration and JWT-based authentication
-- Create, update, and browse home listings
-- Photo upload support with S3-compatible storage (MinIO/SeaweedFS)
-- Role-based access control (owner/admin permissions)
-- Pagination for listing queries
-- Distributed tracing with OpenTelemetry and Jaeger
-- Prometheus metrics for monitoring
+- 🔑 **Users and tokens**: register, log in, and send a JWT with each request.
+- 🏠 **Homes**: add, list, read and update them, with pages and photos.
+- 👮 **Permissions**: only the owner or an admin can change a home.
+- 📈 **Easy to watch**: Prometheus metrics, and traces you can open in Jaeger.
+- 🧱 **Clear layers**: handlers, stores and models are apart, and [fx](https://github.com/uber-go/fx) connects them.
 
-## Tech Stack
+> [!WARNING]
+> This is teaching code. It keeps passwords as plain text in the database, so don't use it for real users. Changing that to a hash is a good first exercise.
 
-- **Language:** Go
-- **Web Framework:** Echo v4
-- **Database:** MongoDB
-- **File Storage:** MinIO (S3-compatible)
-- **Authentication:** JWT
-- **Dependency Injection:** Uber/fx
-- **Logging:** Uber/zap
-- **Tracing:** OpenTelemetry + Jaeger
+## 🚀 Quick start
 
-## Getting Started
+You need [Go](https://go.dev/dl/) 1.26 or later, and Docker.
 
-### Prerequisites
+1. Get the code, and start MongoDB, RustFS (storage for the photos) and Jaeger:
 
-- Go 1.25+
-- Docker and Docker Compose
+   ```bash
+   git clone https://github.com/1995parham-teaching/fandogh
+   cd fandogh
+   docker compose -f deployments/docker-compose.yml up -d --wait
+   ```
 
-### Running Locally
+2. Create the database indexes, and start the server on port 1378:
 
-1. Start the infrastructure services:
+   ```bash
+   go run ./cmd/fandogh migrate
+   go run ./cmd/fandogh server
+   ```
+
+3. In a second terminal, register. The first user becomes the admin:
+
+   ```bash
+   curl http://127.0.0.1:1378/register -H 'Content-Type: application/json' \
+     -d '{"email": "ada@example.com", "name": "Ada", "password": "123456"}'
+   ```
+
+4. Log in, and copy the `accessToken` from the answer:
+
+   ```bash
+   curl http://127.0.0.1:1378/login -H 'Content-Type: application/json' \
+     -d '{"email": "ada@example.com", "password": "123456"}'
+   ```
+
+5. List the homes with it:
+
+   ```bash
+   curl http://127.0.0.1:1378/api/homes -H 'Authorization: Bearer <accessToken>'
+   ```
+
+The list is empty, so [add a home](docs/api.md#add-a-home) next. [`api.http`](api.http) has the same requests for your editor.
+
+## 🧭 How a request travels
+
+```mermaid
+flowchart LR
+  C([curl]) --> E[Echo server]
+  E --> J{JWT check}
+  J --> H[handler]
+  H --> S[store]
+  S --> M[(MongoDB)]
+  S --> F[(RustFS photos)]
+  H -. traces .-> T[Jaeger]
+  classDef app fill:#65a30d,stroke:#3f6212,color:#fff
+  classDef data fill:#b45309,stroke:#78350f,color:#fff
+  classDef out fill:#fde68a,stroke:#b45309,color:#1c1917
+  class E,J,H,S app
+  class M,F data
+  class C,T out
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `cmd/fandogh` | The entry point |
+| `internal/cmd` | The commands `server` and `migrate` |
+| `internal/http` | The handlers, the requests and answers, the tokens and the server |
+| `internal/store` | Reading and writing users and homes |
+| `internal/model` | The user and the home |
+| `internal/fs`, `internal/db` | The connections to RustFS and MongoDB |
+| `internal/config` | The settings and their defaults |
+
+## ⚙️ Settings
+
+The server starts from its defaults, then reads [`configs/config.example.yml`](configs/config.example.yml), and last the environment. In a variable, two underscores go one level down: `FANDOGH_JWT__ACCESS_SECRET` is `jwt.access_secret`.
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `FANDOGH_JWT__ACCESS_SECRET` | `secret` | The key that signs the tokens |
+| `FANDOGH_DATABASE__URL` | `mongodb://127.0.0.1:27017` | The MongoDB server |
+| `FANDOGH_DATABASE__NAME` | `fandogh` | The database |
+| `FANDOGH_FILE_STORAGE__ENDPOINT` | `127.0.0.1:9000` | The S3 storage for the photos |
+| `FANDOGH_FILE_STORAGE__ACCESS_KEY` | `rustfsadmin` | Its access key |
+| `FANDOGH_FILE_STORAGE__SECRET_KEY` | `rustfsadmin` | Its secret key |
+| `FANDOGH_MONITORING__ADDRESS` | `:8080` | Where the metrics are |
+| `FANDOGH_TELEMETRY__TRACE__ENABLED` | `true` | Send traces to Jaeger |
+| `FANDOGH_LOGGER__LEVEL` | `info` | How much it logs |
+
+> [!IMPORTANT]
+> Everybody can read the default token key in this file, so set your own before another person can reach the server.
+
+## 📈 Look inside
+
+While the server runs, the metrics are at <http://127.0.0.1:8080/metrics>, and the traces are in Jaeger at <http://127.0.0.1:16686>.
+
+## 🛠️ Development
 
 ```bash
-docker compose -f deployments/docker-compose.yml up -d
-```
-
-2. Copy and configure the settings:
-
-```bash
-cp configs/config.example.yml configs/config.yml
-```
-
-3. Run database migrations:
-
-```bash
-go run ./cmd/fandogh migrate
-```
-
-4. Start the server:
-
-```bash
-go run ./cmd/fandogh server
-```
-
-The API will be available at `http://localhost:1378`.
-
-### Using Docker
-
-```bash
-docker build -t fandogh -f build/package/Dockerfile .
-docker run -p 1378:1378 fandogh
-```
-
-## Configuration
-
-Configuration can be set via YAML file or environment variables (prefix: `FANDOGH_`).
-
-| Setting             | Environment Variable        | Default                     | Description            |
-| ------------------- | --------------------------- | --------------------------- | ---------------------- |
-| `logger.level`      | `FANDOGH_LOGGER_LEVEL`      | `info`                      | Log level              |
-| `database.url`      | `FANDOGH_DATABASE_URL`      | `mongodb://localhost:27017` | MongoDB connection URL |
-| `database.name`     | `FANDOGH_DATABASE_NAME`     | `fandogh`                   | Database name          |
-| `fs.endpoint`       | `FANDOGH_FS_ENDPOINT`       | `localhost:8333`            | MinIO endpoint         |
-| `fs.access_key`     | `FANDOGH_FS_ACCESS_KEY`     | -                           | MinIO access key       |
-| `fs.secret_key`     | `FANDOGH_FS_SECRET_KEY`     | -                           | MinIO secret key       |
-| `jwt.access_secret` | `FANDOGH_JWT_ACCESS_SECRET` | -                           | JWT signing secret     |
-
-## Project Structure
-
-```
-fandogh/
-├── cmd/fandogh/          # Application entry point
-├── internal/
-│   ├── cmd/              # CLI commands (server, migrate)
-│   ├── config/           # Configuration management
-│   ├── db/               # MongoDB connection
-│   ├── fs/               # File storage (MinIO)
-│   ├── http/
-│   │   ├── handler/      # HTTP request handlers
-│   │   ├── request/      # Request DTOs with validation
-│   │   ├── response/     # Response DTOs
-│   │   ├── jwt/          # JWT generation/validation
-│   │   └── server/       # Echo server setup
-│   ├── model/            # Domain models (User, Home)
-│   └── store/            # Data access layer
-├── deployments/          # Docker Compose files
-├── build/package/        # Dockerfile
-└── configs/              # Configuration examples
-```
-
-## APIs
-
-### Authentication
-
-#### Register
-
-```bash
-curl 127.0.0.1:1378/register -X POST \
-  -H 'Content-Type: application/json' \
-  -d '{ "email": "user@example.com", "name": "John Doe", "password": "123456" }'
-```
-
-> Note: The first registered user automatically becomes an admin.
-
-#### Login
-
-```bash
-curl 127.0.0.1:1378/login -X POST \
-  -H 'Content-Type: application/json' \
-  -d '{ "email": "user@example.com", "password": "123456" }'
-```
-
-Response:
-
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "Email": "user@example.com",
-  "Name": "John Doe"
-}
-```
-
-### Home Listings
-
-All home endpoints require the `Authorization: Bearer <token>` header.
-
-#### Create Home
-
-```bash
-curl 127.0.0.1:1378/api/homes -X POST \
-  -H 'Authorization: Bearer <token>' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "title": "Cozy Apartment",
-    "location": "Rome, Italy",
-    "description": "A beautiful place in the city center",
-    "peoples": 3,
-    "room": "living room",
-    "bed": "single",
-    "rooms": 2,
-    "bathrooms": 1,
-    "smoking": false,
-    "guest": true,
-    "pet": false,
-    "bills_included": true,
-    "contract": "1 year",
-    "security_deposit": 1000,
-    "price": 800
-  }'
-```
-
-#### List Homes
-
-```bash
-curl '127.0.0.1:1378/api/homes?skip=0&limit=10' \
-  -H 'Authorization: Bearer <token>'
-```
-
-Response:
-
-```json
-{
-  "homes": [...],
-  "total": 25,
-  "skip": 0,
-  "limit": 10
-}
-```
-
-#### Get Home by ID
-
-```bash
-curl 127.0.0.1:1378/api/homes/<id> \
-  -H 'Authorization: Bearer <token>'
-```
-
-#### Update Home
-
-Only the owner or an admin can update a listing.
-
-```bash
-curl 127.0.0.1:1378/api/homes/<id> -X PUT \
-  -H 'Authorization: Bearer <token>' \
-  -H 'Content-Type: application/json' \
-  -d '{ "price": 900 }'
-```
-
-### Health Check
-
-```bash
-curl 127.0.0.1:1378/healthz
-```
-
-## Development
-
-### Running Tests
-
-```bash
-go test ./...
-```
-
-### Linting
-
-```bash
+go test ./...        # the store tests need the services from step 1
 golangci-lint run
+docker build -t fandogh -f build/package/Dockerfile .
 ```
 
-## Observability
+Stop the services, and delete their data, with `docker compose -f deployments/docker-compose.yml down --volumes`.
 
-- **Metrics:** Prometheus metrics available at port 8080 (when enabled)
-- **Tracing:** Jaeger UI available at `http://localhost:16686` (when running with Docker Compose)
+## License
+
+[GPL-3.0](LICENSE). The illustration in the banner was made with an image model.

@@ -20,7 +20,7 @@ type Claims struct {
 }
 
 type Config struct {
-	AccessTokenSecret string
+	AccessTokenSecret string `koanf:"access_secret"`
 }
 
 type JWT struct {

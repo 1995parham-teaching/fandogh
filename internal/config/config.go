@@ -20,7 +20,8 @@ import (
 
 const (
 	// Prefix indicates environment variables prefix.
-	Prefix = "fandogh_"
+	// A double underscore separates the levels: FANDOGH_JWT__ACCESS_SECRET is jwt.access_secret.
+	Prefix = "FANDOGH_"
 )
 
 type Config struct {
@@ -58,7 +59,7 @@ func Provide() Config {
 		Prefix: Prefix,
 		TransformFunc: func(k, v string) (string, any) {
 			return strings.ReplaceAll(strings.ToLower(
-				strings.TrimPrefix(k, Prefix)), "_", "."), v
+				strings.TrimPrefix(k, Prefix)), "__", "."), v
 		},
 	}), nil)
 	if err != nil {
